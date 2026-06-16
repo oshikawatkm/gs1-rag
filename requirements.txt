@@ -1,0 +1,16 @@
+# --- Chat backend + MCP ---
+fastmcp==3.4.2
+anthropic>=0.40
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2
+
+# --- RAG core ---
+chromadb==1.5.9
+sentence-transformers>=3.0   # pulls torch; first run downloads the embed model
+
+# --- Ingestion (URL -> text) ---
+requests>=2.31
+trafilatura>=1.8     # HTML main-content extraction -> Markdown
+pypdf>=4.0           # PDF text extraction
+PyYAML>=6

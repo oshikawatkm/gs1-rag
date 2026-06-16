@@ -1,0 +1,117 @@
+# GS1 RAG — bucket ① sources (ingest as searchable text).
+#
+# Only the ① "RAG-bound" bucket lives here. Bucket ② (compute via tools:
+# Syntax Engine, check-digit, 2D size, TDS/TDT encoder, User Memory, TID
+# decoder, Resolver test suite) and bucket ③ (structured data: gs1Voc.jsonld,
+# linktypes) are intentionally NOT ingested as prose.
+#
+# Each entry becomes data/md/<standard>_<version>_<content>.md
+# (gs1_rag.parse_filename reads standard+version+content back as metadata).
+#
+# type: html  -> main-content extraction -> Markdown (trafilatura)
+# type: pdf   -> text extraction (pypdf)
+#
+# NOTE: several ref.gs1.org/standards/* URLs are *landing* pages that link to
+# the normative HTML/PDF. The fetcher warns when extracted text is suspiciously
+# short (likely a landing page) — replace such URLs with the actual document
+# URL and re-fetch. Verify retrieval (handoff Step 7) before trusting answers.
+
+sources:
+  # --- GS1 識別コード / 一般仕様 ---------------------------------------------
+  - standard: genspecs
+    version: latest        # confirm edition from the PDF cover, then rename
+    content: spec-ja
+    type: pdf
+    url: https://www.gs1jp.org/assets/img/pdf/GS1_General_Specifications.pdf
+
+  # --- RFID (EPC/TDS/TDT) ----------------------------------------------------
+  - standard: tds
+    version: "2.3"
+    content: spec
+    type: pdf
+    url: https://ref.gs1.org/standards/tds/
+
+  - standard: tds
+    version: "2.3"
+    content: blog-ja
+    type: html
+    url: https://gs1japan.hatenablog.com/entry/tds2-3
+
+  - standard: tdt
+    version: "2.2"
+    content: spec
+    type: pdf
+    url: https://ref.gs1.org/standards/tdt/
+
+  # --- GS1 Digital Link ------------------------------------------------------
+  - standard: digitallink
+    version: "1.6.0"
+    content: uri-syntax
+    type: pdf
+    url: https://ref.gs1.org/standards/digital-link/uri-syntax/
+
+  - standard: resolver
+    version: latest
+    content: spec
+    type: pdf
+    url: https://ref.gs1.org/standards/resolver/
+
+  - standard: resolver
+    version: ce
+    content: blog-ja
+    type: html
+    url: https://gs1japan.hatenablog.com/entry/2025/09/26/132502
+
+  # --- EPCIS / CBV -----------------------------------------------------------
+  - standard: epcis
+    version: "2.0"
+    content: spec
+    type: pdf
+    url: https://ref.gs1.org/standards/epcis/
+
+  - standard: cbv
+    version: "2.0"
+    content: spec
+    type: pdf
+    url: https://ref.gs1.org/standards/cbv/
+
+  - standard: epcis-cbv
+    version: "2.0.0"
+    content: guideline
+    type: pdf
+    url: https://ref.gs1.org/guidelines/epcis-cbv/2.0.0/
+
+  - standard: epcis
+    version: "1.2"
+    content: spec
+    type: pdf
+    url: https://www.gs1.org/sites/default/files/docs/epc/EPCIS-Standard-1.2-r-2016-09-29.pdf
+
+  # --- GS1 Digital License ---------------------------------------------------
+  - standard: digitallicense
+    version: latest
+    content: docs
+    type: html
+    url: https://gs1.github.io/GS1DigitalLicenses/
+
+  - standard: digitallicense
+    version: latest
+    content: blog-ja
+    type: html
+    url: https://gs1japan.hatenablog.com/entry/introduction-gs1-digital-license
+
+  # --- 実証実験 --------------------------------------------------------------
+  - standard: shokuhin
+    version: "2024.1"
+    content: ts-ja
+    type: pdf
+    url: https://www.gs1jp.org/assets/img/pdf/shokuhin_ts.pdf
+
+  # --- GS1 Japan 公式ブログ（記事群） ----------------------------------------
+  # The blog *index* needs crawling to enumerate entries. Add individual
+  # entry URLs here as you select them, e.g.:
+  #   - standard: blog
+  #     version: "2025"
+  #     content: <slug>-ja
+  #     type: html
+  #     url: https://gs1japan.hatenablog.com/entry/...

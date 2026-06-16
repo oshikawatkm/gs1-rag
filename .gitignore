@@ -1,0 +1,11 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+# RAG artifacts — regenerable from sources.yaml
+data/raw/
+data/chroma/
+# Keep converted Markdown out of git by default (large, derived). Remove the
+# next line if you want to version the cleaned corpus.
+data/md/

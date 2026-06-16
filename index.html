@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GS1 Q&A アシスタント</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+           max-width: 760px; margin: 0 auto; padding: 1rem; }
+    h1 { font-size: 1.2rem; }
+    #log { display: flex; flex-direction: column; gap: .75rem; margin-bottom: 1rem; }
+    .msg { padding: .6rem .8rem; border-radius: .6rem; white-space: pre-wrap;
+           line-height: 1.5; }
+    .user { background: #2563eb; color: #fff; align-self: flex-end; max-width: 80%; }
+    .bot  { background: #f1f5f9; color: #0f172a; align-self: flex-start; max-width: 90%; }
+    @media (prefers-color-scheme: dark) { .bot { background: #1e293b; color: #e2e8f0; } }
+    form { display: flex; gap: .5rem; position: sticky; bottom: 0; padding: .5rem 0; }
+    input { flex: 1; padding: .6rem; border-radius: .5rem; border: 1px solid #94a3b8; }
+    button { padding: .6rem 1rem; border: 0; border-radius: .5rem;
+             background: #2563eb; color: #fff; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    .hint { color: #64748b; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <h1>GS1 Q&A アシスタント</h1>
+  <p class="hint">EPCIS / Digital Link / Resolver / TDS・TDT / Digital License / 一般仕様について日本語で質問できます。回答には出典が付きます。</p>
+  <div id="log"></div>
+  <form id="form">
+    <input id="input" autocomplete="off" placeholder="例: EPCIS 2.0 のObjectEventとは？" />
+    <button id="send" type="submit">送信</button>
+  </form>
+
+  <script>
+    const log = document.getElementById('log');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const send = document.getElementById('send');
+
+    function add(text, cls) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + cls;
+      div.textContent = text;
+      log.appendChild(div);
+      div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      return div;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+      add(message, 'user');
+      input.value = '';
+      send.disabled = true;
+      const pending = add('…考え中', 'bot');
+      try {
+        const res = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message }),
+        });
+        const data = await res.json();
+        pending.textContent = data.answer || '(空の応答)';
+      } catch (err) {
+        pending.textContent = 'エラー: ' + err;
+      } finally {
+        send.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>
