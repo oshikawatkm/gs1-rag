@@ -32,9 +32,11 @@ MD_DIR = DATA_DIR / "md"
 CHROMA_DIR = DATA_DIR / "chroma"
 COLLECTION = os.environ.get("GS1_RAG_COLLECTION", "gs1")
 
-# multilingual-e5-base is a solid JA/EN default. For stronger code/identifier
-# matching (e.g. AI 8003) switch via GS1_EMBED_MODEL=BAAI/bge-m3.
-DEFAULT_MODEL = os.environ.get("GS1_EMBED_MODEL", "intfloat/multilingual-e5-base")
+# bge-m3 is the default: verified far better than multilingual-e5-base on this
+# JA-query / EN-spec corpus (Step 7 domain retrieval: 6/8 vs 3/8 — e5-base let
+# the Japanese pilot doc dominate unrelated English-spec queries). e5-base is
+# lighter and remains selectable via GS1_EMBED_MODEL=intfloat/multilingual-e5-base.
+DEFAULT_MODEL = os.environ.get("GS1_EMBED_MODEL", "BAAI/bge-m3")
 
 # Chunking knobs (characters, not tokens — good enough and model-agnostic).
 MAX_CHARS = int(os.environ.get("GS1_CHUNK_MAX", "1200"))

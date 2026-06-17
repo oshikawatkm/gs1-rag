@@ -328,5 +328,30 @@ def explain_barcode(data: str) -> str:
     )
 
 
+def main() -> None:
+    """Run the server. An external MCP client (a separate chat app) connects via:
+
+    - stdio (default): the client launches this file as a subprocess.
+        python gs1_mcp_server.py
+    - HTTP: the client connects over the network (use auth + TLS if exposed).
+        python gs1_mcp_server.py --http               # 127.0.0.1:8000/mcp
+        GS1_MCP_TRANSPORT=http GS1_MCP_PORT=9000 python gs1_mcp_server.py
+    """
+    import argparse
+    import os
+
+    ap = argparse.ArgumentParser(description="GS1 MCP server (RAG + deterministic tools)")
+    ap.add_argument("--http", action="store_true", help="serve over HTTP instead of stdio")
+    ap.add_argument("--host", default=os.environ.get("GS1_MCP_HOST", "127.0.0.1"))
+    ap.add_argument("--port", type=int, default=int(os.environ.get("GS1_MCP_PORT", "8000")))
+    args = ap.parse_args()
+
+    transport = "http" if (args.http or os.environ.get("GS1_MCP_TRANSPORT") == "http") else "stdio"
+    if transport == "http":
+        mcp.run(transport="http", host=args.host, port=args.port)
+    else:
+        mcp.run()
+
+
 if __name__ == "__main__":
-    mcp.run()
+    main()

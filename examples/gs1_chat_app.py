@@ -6,9 +6,10 @@ the deterministic GS1 tools and ``search_gs1_knowledge`` (RAG) before answering.
 Anthropic only ever sees tool *definitions* and tool *results* — the knowledge
 base and models stay fully self-hosted.
 
-Run:
+Run (from the repo root):
+    pip install -r examples/requirements.txt
     export ANTHROPIC_API_KEY=...
-    uvicorn gs1_chat_app:app --reload --port 8000
+    uvicorn examples.gs1_chat_app:app --reload --port 8000
     # open http://localhost:8000/
 """
 from __future__ import annotations
@@ -42,8 +43,12 @@ SYSTEM_PROMPT = (
 
 app = FastAPI(title="GS1 Q&A Assistant")
 anthropic = AsyncAnthropic()  # reads ANTHROPIC_API_KEY
-# Launch the MCP server as a stdio subprocess of this backend.
-mcp_client = Client(str(HERE / "gs1_mcp_server.py"))
+# Reference client only — the real chat app is a SEPARATE project. The MCP
+# server lives one directory up (this file is under examples/). Launched here
+# over stdio; to connect over HTTP instead, point a fastmcp HTTP client at the
+# URL from `python gs1_mcp_server.py --http`.
+MCP_SERVER = HERE.parent / "gs1_mcp_server.py"
+mcp_client = Client(str(MCP_SERVER))
 
 
 class ChatRequest(BaseModel):

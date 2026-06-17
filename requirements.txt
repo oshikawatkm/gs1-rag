@@ -1,16 +1,16 @@
-# --- Chat backend + MCP ---
+# Scope: RAG construction + MCP server only.
+# (The chat app is a separate project — see examples/requirements.txt.)
+
+# --- MCP server ---
 fastmcp==3.4.2
-anthropic>=0.40
-fastapi>=0.115
-uvicorn>=0.30
-pydantic>=2
 
 # --- RAG core ---
 chromadb==1.5.9
-sentence-transformers>=3.0   # pulls torch; first run downloads the embed model
+sentence-transformers>=3.0   # pulls torch; first ingest downloads the embed model
 
 # --- Ingestion (URL -> text) ---
 requests>=2.31
 trafilatura>=1.8     # HTML main-content extraction -> Markdown
+lxml>=5              # HTML fallback extraction
 pypdf>=4.0           # PDF text extraction
 PyYAML>=6

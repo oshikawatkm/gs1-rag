@@ -1,23 +1,28 @@
-# GS1 Q&A アシスタント
+# GS1 RAG + MCP サーバー
 
 GS1標準（EPCIS / CBV / GS1 Digital Link / Resolver / TDS・TDT / GS1 Digital
-License / 一般仕様 など）について日本語でなんでも聞けるQ&Aアシスタント。
-自己ホスト・低コスト。回答は出典（標準名・版）付き。
+License / 一般仕様 など）の知識を **RAG** で検索し、**MCPサーバー**として公開する
+プロジェクト。出典（標準名・版）付きで返す。自己ホスト・低コスト。
+
+> **スコープ**: このリポジトリは **RAG構築＋MCPサーバー** のみ。チャットアプリ
+> （Q&A UI）は **別アプリ** として実装する。参考用の最小クライアントは
+> [`examples/`](examples/) に置いてある（メンテ対象外）。
 
 ## アーキテクチャ
 
 ```
-ブラウザ(index.html) ──HTTP──▶ gs1_chat_app.py ──Claude API──▶ Anthropic
-                                  │  (MCPクライアント)
-                                  └─stdio─▶ gs1_mcp_server.py
-                                              ├─ 決定論ツール6種（計算）
-                                              └─ search_gs1_knowledge ─▶ gs1_rag.py ─▶ ChromaDB
+別アプリ（外部MCPクライアント）
+   │  stdio（サブプロセス起動）  または  HTTP（ネットワーク接続）
+   ▼
+gs1_mcp_server.py  ── MCPサーバー
+   ├─ 決定論ツール6種（GTIN検証 / チェックデジット / Digital Link 解析・生成 /
+   │                    element string 解析 / EPCIS ObjectEvent テンプレート）
+   └─ search_gs1_knowledge ─▶ gs1_rag.py ─▶ ChromaDB（永続）
 ```
 
 - **RAG＝中身（知識）**、**MCP＝挿し口（接続規格）**、**MCPサーバー＝器**。
   RAGはMCPサーバー内の1ツール `search_gs1_knowledge` として公開。
-- バックエンド自身がMCPクライアントになり、MCPサーバーはstdioでローカル起動。
-  Anthropicにはツール定義と実行結果のみ渡る（完全自己ホスト）。
+- Anthropic等のLLMには、別アプリ側からツール定義と実行結果のみ渡る（完全自己ホスト）。
 
 ## ファイル
 
@@ -26,16 +31,14 @@ License / 一般仕様 など）について日本語でなんでも聞けるQ&A
 | `gs1_rag.py` | RAGコア：chunk_text / embed / ingest / search（ChromaDB） |
 | `gs1_ingest.py` | 取り込み：URL取得→HTML本文抽出/PDF抽出→版付きMarkdown生成 |
 | `gs1_mcp_server.py` | MCPサーバー：決定論ツール6種＋`search_gs1_knowledge`＋リソース/プロンプト |
-| `gs1_chat_app.py` | チャットBE：FastAPI＋AsyncAnthropic＋FastMCP Client、エージェントループ |
-| `index.html` | 最小チャットUI |
 | `sources.yaml` | RAGに入れる①バケットのソース定義（版・種別付き） |
+| `examples/` | 参考：別アプリ実装の見本（チャットBE＋UI）。メンテ対象外 |
 
 ## セットアップ
 
 ```bash
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY=sk-ant-...
 ```
 
 ## 知識ベースの構築（①バケットのみ）
@@ -55,12 +58,19 @@ standard / version をメタデータ化。検索は `standard` / `version` で�
 > あります。取り込み時に文字数が少ないと警告（`⚠ very short`）を出すので、
 > `sources.yaml` のURLを実ドキュメントに差し替えて再取得してください。
 
-## 起動
+## MCPサーバーの起動（別アプリから接続）
 
 ```bash
-uvicorn gs1_chat_app:app --reload --port 8000
-# http://localhost:8000/
+# stdio（既定）— 別アプリがこのファイルをサブプロセスとして起動する場合
+python gs1_mcp_server.py
+
+# HTTP — 別アプリがネットワーク経由で接続する場合（既定 127.0.0.1:8000/mcp）
+python gs1_mcp_server.py --http
+GS1_MCP_TRANSPORT=http GS1_MCP_PORT=9000 python gs1_mcp_server.py
 ```
+
+別アプリ側（MCPクライアント）の最小例は [`examples/`](examples/) を参照。
+HTTP公開時は前段に**認証＋TLS**を置くこと。
 
 ## バケットの仕分け
 
@@ -74,14 +84,19 @@ uvicorn gs1_chat_app:app --reload --port 8000
 
 | 変数 | 既定 | 用途 |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | — | 必須 |
-| `GS1_MODEL` | `claude-sonnet-4-6` | チャットモデル |
-| `GS1_EMBED_MODEL` | `intfloat/multilingual-e5-base` | 埋め込み（`BAAI/bge-m3`でコード検索強化） |
+| `GS1_EMBED_MODEL` | `BAAI/bge-m3` | 埋め込み（検証で6/8。`intfloat/multilingual-e5-base`は軽量だが3/8） |
 | `GS1_RAG_DATA` | `./data` | ベクトルストア＋Markdownの置き場 |
+| `GS1_RAG_COLLECTION` | `gs1` | ChromaDBコレクション名 |
 | `GS1_CHUNK_MAX` / `GS1_CHUNK_OVERLAP` | `1200` / `150` | チャンク分割 |
+| `GS1_MCP_TRANSPORT` | `stdio` | `http` でHTTPサーバー化 |
+| `GS1_MCP_HOST` / `GS1_MCP_PORT` | `127.0.0.1` / `8000` | HTTP時のバインド先 |
 
 ## 既知の注意点
 
 - 本番は常駐プロセス＋永続ディスク必須（埋め込みモデル＋ベクトルストアは状態あり）。
   純サーバーレス/エッジ不可。HTTP公開時は前段に認証＋TLS。
-- コード（例 AI 8003）の完全一致はベクトル検索が苦手 → `bge-m3` か BM25併用を将来検討。
+- 日本語クエリ × 英語仕様書の混在では言語バイアスで取り違えが出やすい。既定の
+  `BAAI/bge-m3` で大幅改善（Step 7検証 6/8、e5-baseは3/8）。残る取り違えは
+  `search_gs1_knowledge` の `standard`/`version` フィルタで確実に回避できる。
+- コード（例 AI 8003）の完全一致はベクトル検索が苦手。さらに精度が要るなら
+  BM25併用のハイブリッド検索（RRF融合）を将来追加。

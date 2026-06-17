@@ -1,0 +1,6 @@
+# Reference chat app ONLY (not part of the core RAG/MCP project).
+# Install on top of the core requirements.txt when you want to run the example.
+anthropic>=0.40
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2
